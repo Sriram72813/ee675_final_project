@@ -30,6 +30,12 @@ def main():
     if a.model == "gru":
         grid = {"GRU_STEPS": [1500], "GRU_WD": [1e-4, 1e-2], "GRU_INPUT_NOISE": [0.0, 1.0],
                 "GRU_POOL": ["last", "mean"]}
+    elif a.model == "gru2":   # follow-up around the best first-round setting
+        a.model = "gru"
+        grid = {"GRU_STEPS": [1500, 3000], "GRU_WD": [1e-2], "GRU_INPUT_NOISE": [1.0, 2.0],
+                "GRU_POOL": ["mean"]}
+    elif a.model == "ssm":
+        grid = {"SSM_DIM": [8, 16, 32]}
     else:
         grid = {"DFINE_STEPS": [300, 600, 1200], "DFINE_LR": [0.01, 0.02]}
     keys = list(grid)

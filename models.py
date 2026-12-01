@@ -147,8 +147,10 @@ def kalman_smooth(Y, mask, A, C, Q, r, mu0, V0, need_cross=False, need_ll=False)
 class LinearSSM:
     name = "ssm"
 
-    def __init__(self, d=cfg.SSM_DIM, n_iter=cfg.SSM_EM_ITERS, n_chunks=cfg.LATENT_CHUNKS):
-        self.d, self.n_iter, self.n_chunks = d, n_iter, n_chunks
+    def __init__(self, d=None, n_iter=None, n_chunks=None):
+        self.d = d or cfg.SSM_DIM
+        self.n_iter = n_iter or cfg.SSM_EM_ITERS
+        self.n_chunks = n_chunks or cfg.LATENT_CHUNKS
 
     # ---- PCA initialization ----
     def _init(self, Y):

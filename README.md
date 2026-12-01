@@ -61,7 +61,7 @@ about 45 minutes.
   missing per trial). All are identical across models.
 * Readout: StandardScaler + L2 multinomial logistic regression; penalty chosen by stratified
   inner CV on the training data only (validation data comes out of the labeled budget).
-* SSM: d = 16, PCA initialization, 20 EM iterations, diagonal R, information-form Kalman filter
+* SSM: d = 32 (chosen from 8/16/32 on validation, see TUNING.md), PCA initialization, 20 EM iterations, diagonal R, information-form Kalman filter
   (never inverts a 192×192 matrix) and RTS smoother. Tested against a naive KF/RTS (≤1e-15
   difference with masks) and the EM log-likelihood is monotone.
 * Missing bins: the Kalman filter (SSM, DFINE) skips the measurement update; GRU sees

@@ -172,7 +172,7 @@ The models differ along two axes: how they represent activity and how they model
   s.addNotes(
 `[~75 s] Left: accuracy versus training trials per character; shaded bands are the range across ${F.n_splits} splits, dotted line is chance.
 ${F.exp1.bullets.join(". ")}.
-Interpretation to say: [If a structured model wins at low data] The linear SSM constrains the model to a ${16}-dimensional linear dynamical system learned without labels; that structure acts as a regularizer, so it needs fewer labeled trials. [If the GRU catches up at 20] the extra flexibility only pays off once there is enough data to estimate its ~50k parameters. [If temporal LR is close to SSM] most of the benefit is from keeping temporal information, not from dynamics per se.
+Interpretation to say: [If a structured model wins at low data] The linear SSM constrains the model to a 32-dimensional linear dynamical system learned without labels; that structure acts as a regularizer, so it needs fewer labeled trials. [If the GRU catches up at 20] the extra flexibility only pays off once there is enough data to estimate its ~50k parameters. [If temporal LR is close to SSM] most of the benefit is from keeping temporal information, not from dynamics per se.
 Right: accuracy versus number of electrodes at 20 trials per character. ${F.exp2.bullets.join(". ")}.
 Interpretation: electrodes carry redundant information - a low-dimensional latent state can be recovered from a subset - which is why accuracy saturates well before 192 channels.`);
 }
@@ -241,9 +241,9 @@ So for a BCI that needs fast recalibration or tolerates dropped samples, a linea
   bullets(s, [
     "Window 0-1.2 s after go cue, 20 ms bins (T = 60); sqrt counts; per-electrode z-score fit on training trials",
     "Readout (all LR-based models): standardize + L2 multinomial LR, penalty from {1e-4 ... 1} by stratified inner CV on training trials",
-    "Linear SSM: d = 16, PCA init, 20 EM iterations, diagonal R, information-form Kalman filter + RTS smoother; EM log-likelihood monotone (checked). Latents averaged in 10 time chunks -> LR",
+    "Linear SSM: d = 32 (chosen on validation from 8/16/32), PCA init, 20 EM iterations, diagonal R, information-form Kalman filter + RTS smoother; EM log-likelihood monotone (checked). Latents averaged in 10 time chunks -> LR",
     "DFINE: official torchDFINE model (MLP 32-32-32, tanh, dim_a = dim_x = 16, 1-4-step-ahead MSE); unsupervised; smoothed x -> same LR readout; masks handled natively",
-    "GRU: 1 layer, 64 units, last hidden state -> linear; AdamW, white-noise input augmentation; fixed step budget set once on a validation split of the training pool",
+    "GRU: 1 layer, 64 units, mean of hidden states -> linear; AdamW, white-noise input augmentation (sigma = 2), 3000 steps - all chosen on a validation split of the training pool (see TUNING.md)",
     "Masking: identical nested random masks per test trial; masked bins zeroed for all models; static/temporal LR average observed bins only",
   ], 0.6, 1.45, 12.1, 5.3, 14);
   stamp(s);

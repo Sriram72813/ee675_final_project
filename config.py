@@ -36,24 +36,24 @@ TEMPORAL_CHUNKS = 5        # temporal LR baseline
 LATENT_CHUNKS = 10         # readout of latent trajectories (SSM / DFINE)
 LR_CS = [1e-4, 1e-3, 1e-2, 1e-1, 1.0]   # inverse L2 strength grid (inner CV on train only)
 
-SSM_DIM = 16
+SSM_DIM = 32               # chosen on training-pool validation (8: .742, 16: .852, 32: .865)
 SSM_EM_ITERS = 20
 
 GRU_HIDDEN = 64
-GRU_STEPS = 1500           # fixed number of Adam steps (same budget at every data size)
+GRU_STEPS = 3000          # fixed number of Adam steps (same budget at every data size)
 GRU_BATCH = 32
 GRU_LR = 1e-3
-GRU_WD = 1e-4
+GRU_WD = 1e-2
 GRU_DROPOUT = 0.3
-GRU_INPUT_NOISE = 1.0
-GRU_POOL = "last"        # "last" hidden state or "mean" over time
+GRU_INPUT_NOISE = 2.0     # white-noise augmentation (chosen on validation)
+GRU_POOL = "mean"         # mean of hidden states over time (validation .71 vs .34 for last)
 
 DFINE_DIM_A = 16
 DFINE_DIM_X = 16
 DFINE_HIDDEN = [32, 32, 32]
-DFINE_STEPS = 600          # fixed number of Adam steps
+DFINE_STEPS = 600
 DFINE_BATCH = 32
-DFINE_LR = 0.01
+DFINE_LR = 0.02
 DFINE_L2 = 2e-3            # torchDFINE default
 DFINE_STEPS_AHEAD = [1, 2, 3, 4]  # torchDFINE default for unsupervised training
 
