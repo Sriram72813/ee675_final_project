@@ -3,7 +3,10 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-DATA_PATH = Path(os.environ.get("HW_DATA", ROOT / "data" / "singleLetters.mat"))
+_default = ROOT / "data" / "singleLetters.npz"
+if not _default.exists():
+    _default = ROOT / "data" / "singleLetters.mat"
+DATA_PATH = Path(os.environ.get("HW_DATA", _default))
 RESULTS_DIR = ROOT / "results"
 FIG_DIR = ROOT / "figures"
 CKPT_DIR = ROOT / "checkpoints"

@@ -56,8 +56,10 @@ def window_and_bin(X, go_bin=cfg.GO_BIN, start_ms=cfg.WIN_START_MS, end_ms=cfg.W
     f = bin_ms // raw_ms
     n = (e - s) // f
     Xw = X[:, s:s + n * f, :].reshape(X.shape[0], n, f, X.shape[2]).sum(2)
-    Xw = np.clip(Xw, 0, None)
-    return np.sqrt(Xw) if sqrt else Xw
+    is_counts = Xw.min() >= 0 and np.allclose(Xw, np.round(Xw))
+    if sqrt and not is_counts:
+        print("note: data are not non-negative counts -> skipping sqrt transform")
+    return np.sqrt(Xw) if (sqrt and is_counts) else Xw
 
 
 class Standardizer:

@@ -71,6 +71,16 @@ def main():
                              "Electrodes to reach 90% of own max: " +
                              ", ".join(f"{L[m]} {need[m]}" for m in f["models"] if m in need)]}
 
+    few = [m for m in f["models"] if need.get(m, C) <= C // 3]
+    drop = (e2.loc[C] - e2.loc[c_lo]).sort_values(ascending=False)
+    if few:
+        f["exp2"]["takeaway"] = (f"Electrodes are redundant: {', '.join(L[m] for m in few)} reach 90% of their "
+                                 f"192-electrode accuracy with <= {max(need[m] for m in few)} electrodes; "
+                                 f"{L[drop.index[0]]} loses most at {c_lo} (-{100 * drop.iloc[0]:.0f} pts).")
+    else:
+        f["exp2"]["takeaway"] = (f"Accuracy keeps rising with electrode count for every model; "
+                                 f"{L[drop.index[0]]} loses most at {c_lo} electrodes (-{100 * drop.iloc[0]:.0f} pts).")
+
     # ---- Exp 3 -------------------------------------------------------------
     e3 = df[df.experiment.isin(["full", "masking"])].groupby(["mask_fraction", "model"]).accuracy.mean().unstack()
     rel = e3 / e3.loc[0.0]

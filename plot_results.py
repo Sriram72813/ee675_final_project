@@ -9,6 +9,7 @@ import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import NullLocator, ScalarFormatter, FuncFormatter
 
 import config as cfg
 
@@ -34,6 +35,7 @@ def _models(df):
 
 def _curve(ax, df, x, models, label_end=True, ylabel="Held-out accuracy"):
     """Mean across splits, band = min..max across splits (few, overlapping splits -> descriptive)."""
+    ends = []
     for m in models:
         g = df[df.model == m].groupby(x).accuracy
         mu, lo, hi = g.mean(), g.min(), g.max()
@@ -41,9 +43,20 @@ def _curve(ax, df, x, models, label_end=True, ylabel="Held-out accuracy"):
         ax.fill_between(mu.index, lo, hi, color=c, alpha=0.15, lw=0)
         ax.plot(mu.index, mu.values, color=c, marker=cfg.MARKERS[m], ms=7, label=cfg.LABELS[m],
                 markeredgecolor="white", markeredgewidth=1)
-        if label_end:
-            ax.annotate(cfg.LABELS[m], (mu.index[-1], mu.values[-1]), xytext=(8, 0),
-                        textcoords="offset points", va="center", fontsize=9, color="#191919")
+        ends.append([mu.values[-1], mu.index[-1], m])
+    if label_end:   # direct labels at line ends, pushed apart so they never overlap
+        ends.sort(key=lambda e: e[0])
+        gap = 0.055
+        ys = [e[0] for e in ends]
+        for i in range(1, len(ys)):
+            ys[i] = max(ys[i], ys[i - 1] + gap)
+        if ys and ys[-1] > 1.0:     # cap at the top, push only the crowded cluster down
+            ys[-1] = 1.0
+            for i in range(len(ys) - 2, -1, -1):
+                ys[i] = min(ys[i], ys[i + 1] - gap)
+        for (y0, x0, m), y in zip(ends, ys):
+            xt = x0 * 1.12 if ax.get_xscale() == "log" else x0 + 0.03 * np.ptp(ax.get_xlim())
+            ax.text(xt, y, cfg.LABELS[m], va="center", ha="left", fontsize=9, color="#191919")
     ax.axhline(CHANCE, color="#9c9c9c", ls=":", lw=1)
     ax.text(ax.get_xlim()[0], CHANCE, " chance (1/31)", va="bottom", fontsize=8, color="#666666")
     ax.set_ylabel(ylabel)
@@ -61,7 +74,7 @@ def fig_heatmap(data_path, out):
     order = np.argsort(np.argmax(mean_c, 0))               # sort electrodes by peak time of class mean
     t = (np.arange(trial.shape[0]) + 0.5) * cfg.BIN_MS + cfg.WIN_START_MS
     fig, ax = plt.subplots(figsize=(6.4, 3.6))
-    im = ax.imshow(trial[:, order].T, aspect="auto", cmap="Greys", origin="lower",
+    im = ax.imshow(trial[:, order].T, aspect="auto", cmap="Greys", origin="lower", interpolation="nearest",
                    extent=[t[0] - cfg.BIN_MS / 2, t[-1] + cfg.BIN_MS / 2, 0, trial.shape[1]])
     ax.set_xlabel("Time from go cue (ms)")
     ax.set_ylabel("Electrode (sorted by peak time)")
@@ -74,9 +87,11 @@ def fig_heatmap(data_path, out):
 def fig_train(df, out):
     d = df[(df.n_channels == df.n_channels.max()) & (df.mask_fraction == 0)]
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    ax.set_xscale("log"); ax.set_xlim(1.7, 45)
     _curve(ax, d, "n_train_per_character", _models(d))
-    ax.set_xscale("log"); ax.set_xticks(cfg.N_TRAIN_LIST); ax.set_xticklabels(cfg.N_TRAIN_LIST)
-    ax.set_xlim(1.7, 40)
+    ax.xaxis.set_minor_locator(NullLocator())
+    ax.set_xticks(cfg.N_TRAIN_LIST); ax.set_xticklabels(cfg.N_TRAIN_LIST)
+    ax.set_xlim(1.7, 45)
     ax.set_xlabel("Training trials per character (log scale)")
     ax.set_title("Exp 1 - training-data scarcity", loc="left", fontsize=11)
     _save(fig, out)
@@ -85,8 +100,9 @@ def fig_train(df, out):
 def fig_channels(df, out):
     d = df[(df.n_train_per_character == cfg.N_TRAIN_FULL) & (df.mask_fraction == 0)]
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    ax.set_xlim(8, 255)
     _curve(ax, d, "n_channels", _models(d))
-    ax.set_xticks(cfg.N_CHANNELS_LIST); ax.set_xlim(8, 240)
+    ax.set_xticks(cfg.N_CHANNELS_LIST); ax.set_xlim(8, 255)
     ax.set_xlabel("Observed electrodes (random nested subsets)")
     ax.set_title("Exp 2 - spatial scarcity (20 trials/char)", loc="left", fontsize=11)
     _save(fig, out)
@@ -95,7 +111,7 @@ def fig_channels(df, out):
 def fig_mask(df, out):
     d = df[df.experiment.isin(["full", "masking"])].copy()
     d["pct"] = 100 * d.mask_fraction
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.2))
+    fig, axes = plt.subplots(1, 2, figsize=(10, 4.6))
     _curve(axes[0], d, "pct", _models(d), label_end=False)
     axes[0].set_xlabel("Missing time bins at test (%)")
     axes[0].set_title("Exp 3 - temporal scarcity (trained on complete trials)", loc="left", fontsize=11)
@@ -120,18 +136,22 @@ def fig_complexity(df, out):
     s = d.groupby("model").agg(acc=("accuracy", "mean"), lo=("accuracy", "min"), hi=("accuracy", "max"),
                                params=("parameter_count", "median"),
                                train_s=("training_time_sec", "mean"))
-    fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    fig, ax = plt.subplots(figsize=(5.6, 5.0))
     for m in _models(d):
         r = s.loc[m]
         ax.errorbar(r.params, r.acc, yerr=[[r.acc - r.lo], [r.hi - r.acc]], fmt=cfg.MARKERS[m],
-                    color=cfg.COLORS[m], ms=9, capsize=3, markeredgecolor="white", label=cfg.LABELS[m])
-        ax.annotate(f"{cfg.LABELS[m]}\n{r.train_s:.0f} s fit", (r.params, r.acc), xytext=(8, -4),
-                    textcoords="offset points", fontsize=8.5, color="#191919", va="top")
+                    color=cfg.COLORS[m], ms=9, capsize=3, markeredgecolor="white",
+                    label=f"{cfg.LABELS[m]}  ({r.train_s:.0f} s fit)")
     ax.set_xscale("log"); ax.set_xlabel("Fitted parameters, full pipeline (log scale)")
+    ax.xaxis.set_minor_formatter(FuncFormatter(lambda v, p: ""))
+    ticks = [t for t in [1e3, 2e3, 5e3, 1e4, 2e4, 5e4, 1e5, 2e5, 5e5]
+             if 0.8 * s.params.min() <= t <= 1.25 * s.params.max()]
+    ax.set_xticks(ticks)
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v / 1000:,.0f}k"))
     ax.set_ylabel("Held-out accuracy (20 trials/char, 192 ch)")
     ax.grid(axis="y", color="#e6e6e6", lw=0.8)
     ax.set_title("Accuracy vs. complexity", loc="left", fontsize=11)
-    ax.legend(loc="lower right", fontsize=9)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, fontsize=9)
     _save(fig, out)
     return s
 

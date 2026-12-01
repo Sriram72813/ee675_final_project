@@ -82,6 +82,10 @@ def run(models, reps, data_path=cfg.DATA_PATH, out_name="results.csv", verbose=T
     done = _done_keys(out)
     for rep in reps:
         split = pp.make_split(y, rep)
+        pool_min = min(len(p) for p in split["pool"])
+        if pool_min < cfg.N_TRAIN_FULL:
+            print(f"WARNING: smallest class has only {pool_min} training trials (< {cfg.N_TRAIN_FULL}); "
+                  f"lower N_TEST_PER_CLASS or N_TRAIN_FULL in config.py", flush=True)
         order = pp.channel_order(rep, C)
         json.dump({"test": split["test"].tolist(), "pool": [p.tolist() for p in split["pool"]],
                    "channel_order": order.tolist()},

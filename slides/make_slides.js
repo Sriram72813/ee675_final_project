@@ -30,12 +30,13 @@ function fitImage(slide, file, x, y, maxW, maxH, alt) {
     slide.addShape("rect", { x, y, w: maxW, h: maxH, fill: { color: TINT }, line: { color: "CCCCCC" }, objectName: "missing-figure" });
     slide.addText(`Figure missing: ${file}\nRun plot_results.py`, { x, y, w: maxW, h: maxH, align: "center", valign: "middle",
       fontSize: 14, color: MUTED, isTextBox: true });
-    return;
+    return y + maxH;
   }
   const s = pngSize(p);
   let w = maxW, h = (maxW * s.h) / s.w;
   if (h > maxH) { h = maxH; w = (maxH * s.w) / s.h; }
   slide.addImage({ path: p, x: x + (maxW - w) / 2, y, w, h, altText: alt, objectName: file });
+  return y + h;
 }
 function stamp(slide) {
   if (!F.synthetic) return;
@@ -87,16 +88,19 @@ pres.defineSlideMaster({
     "Electrodes fail and samples drop - observations are incomplete",
     "Linear state-space models are simple, interpretable, fast, and handle missing data explicitly",
   ], 0.6, 2.1, 6.6, 3.8, 18);
-  s.addShape("roundRect", { x: 7.7, y: 2.1, w: 5.0, h: 3.6, fill: { color: TINT }, line: { color: TINT }, rectRadius: 0.12, objectName: "question-card" });
+  s.addShape("roundRect", { x: 7.7, y: 2.1, w: 5.0, h: 3.55, fill: { color: TINT }, line: { color: TINT }, rectRadius: 0.12, objectName: "question-card" });
   s.addText([
     { text: "Question", options: { bold: true, color: RED, fontSize: 18, breakLine: true } },
     { text: "Under which data regimes is a linear SSM sufficient, and when does nonlinear model complexity pay off?", options: { fontSize: 20, color: INK, breakLine: true } },
     { text: " ", options: { fontSize: 10, breakLine: true } },
-    { text: "Data scarcity, three ways: fewer trials, fewer electrodes, fewer observed time bins", options: { fontSize: 15, color: MUTED, italic: true } },
-  ], { x: 8.0, y: 2.3, w: 4.4, h: 3.2, valign: "top", isTextBox: true, margin: 0 });
+    { text: "Data scarcity, three ways: fewer trials, fewer electrodes, fewer observed time bins", options: { fontSize: 15, color: MUTED, italic: true, breakLine: true } },
+    { text: " ", options: { fontSize: 10, breakLine: true } },
+    { text: "Hypothesis (not a conclusion): ", options: { bold: true, fontSize: 15, color: INK } },
+    { text: "linear structure wins when data are scarce; nonlinear models gain with richer data", options: { fontSize: 15, color: INK } },
+  ], { x: 8.0, y: 2.3, w: 4.4, h: 3.8, valign: "top", isTextBox: true, margin: 0 });
   stamp(s);
   s.addNotes(
-`[~25 s] Willett and colleagues showed that a recurrent neural network can turn attempted handwriting in motor cortex into text at about 90 characters per minute. In practice, BCI decoders must be recalibrated as neural signals drift, patients can provide only limited calibration data, and electrodes or samples go missing. Linear state-space models are simple, interpretable and handle missing observations explicitly through the Kalman filter. So my question is: under which data regimes is a linear SSM enough, and when does nonlinear complexity actually pay off? I define data scarcity three ways: fewer trials, fewer electrodes, and fewer observed time bins.`);
+`[~25 s] Willett and colleagues decoded attempted handwriting from motor cortex with a recurrent network. But real BCIs must be recalibrated as signals drift, patients give little calibration data, and electrodes or samples drop out. Linear state-space models are simple and handle missing data explicitly. So I ask: when is a linear SSM enough, and when does nonlinear complexity pay off? I define data scarcity three ways.`);
 }
 
 // ---------------------------------------------------------------- 2. Dataset + models
@@ -123,8 +127,8 @@ pres.defineSlideMaster({
     { x: 6.9, y: 5.0, w: 5.8, h: 1.0, fontSize: 13, color: MUTED, italic: true, isTextBox: true, margin: 0 });
   stamp(s);
   s.addNotes(
-`[~45 s] The data are from participant T5 in the BrainGate trial: two 96-electrode arrays in hand motor cortex. Here is a single trial of the letter "a": each row is an electrode, sorted by when it peaks, so you can already see a sequence of activity unfolding over about a second. I use the single-character task: 31 characters, 27 repetitions each, from one session, binned at 20 ms with a square-root transform and z-scoring fit on training trials only.
-I compare models that differ in two axes: how they represent neural activity and how they model time. Static logistic regression uses no time at all. Temporal LR keeps coarse timing but no dynamics. The linear SSM is linear in both, fit with EM and Kalman smoothing. DFINE, from the Shanechi lab, keeps linear Kalman dynamics but learns a nonlinear manifold embedding. The GRU is nonlinear in both. SSM and DFINE share exactly the same logistic readout, so differences between them isolate the nonlinear embedding.`);
+`[~45 s] The data come from participant T5: two 96-electrode arrays in hand motor cortex. This is one trial of the letter "a", electrodes sorted by peak time - you can see a sequence unfold over about a second. I use 31 characters with 27 repetitions each from one session, 20 ms bins, square-root transformed and z-scored on training data only.
+The models differ along two axes: how they represent activity and how they model time. Static LR has no time; temporal LR keeps coarse timing; the linear SSM is linear in both and fit with EM and Kalman smoothing; DFINE keeps linear Kalman dynamics but learns a nonlinear embedding; the GRU is nonlinear in both. SSM and DFINE share the same readout, so their difference isolates the nonlinear embedding.`);
 }
 
 // ---------------------------------------------------------------- 3. Experimental design
@@ -151,7 +155,7 @@ I compare models that differ in two axes: how they represent neural activity and
     { x: 0.6, y: 5.85, w: 12.1, h: 0.8, fontSize: 14, color: MUTED, valign: "top", isTextBox: true, margin: 0 });
   stamp(s);
   s.addNotes(
-`[~35 s] I define data scarcity three ways. First, labeled data: I train with 2, 5, 10 or 20 trials per character, using nested subsets and a fixed test set. Second, spatial: I keep 20 trials per character but only observe 16 to 192 randomly chosen electrodes. Third, temporal: models are trained on complete trials, then at test time I delete up to 90% of the time bins. The Kalman filter simply skips the measurement update at a missing bin; the GRU receives mean-imputed inputs. Every model sees identical splits, subsets and masks, and every fitted quantity uses training data only.`);
+`[~35 s] First, labeled data: 2 to 20 training trials per character, nested, with a fixed test set. Second, space: 16 to 192 randomly chosen electrodes. Third, time: models are trained on complete trials and up to 90% of time bins are deleted at test. The Kalman filter just skips the update at a missing bin; the GRU gets mean-imputed input. Every model sees identical splits, subsets and masks.`);
 }
 
 // ---------------------------------------------------------------- 4. Training + spatial
@@ -159,10 +163,10 @@ I compare models that differ in two axes: how they represent neural activity and
   pres.addSection({ title: "Results" });
   const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
   s.addText("Training-data and electrode scarcity", { placeholder: "title" });
-  fitImage(s, "fig2_training_trials.png", 0.5, 1.4, 6.0, 4.0, "Accuracy versus training trials per character");
-  fitImage(s, "fig3_channels.png", 6.8, 1.4, 6.0, 4.0, "Accuracy versus number of observed electrodes");
-  bullets(s, F.exp1.bullets.slice(0, 3), 0.6, 5.5, 5.9, 1.4, 13);
-  bullets(s, F.exp2.bullets, 6.9, 5.5, 5.9, 1.4, 13);
+  const b4 = Math.max(fitImage(s, "fig2_training_trials.png", 0.5, 1.4, 6.0, 4.0, "Accuracy versus training trials per character"),
+    fitImage(s, "fig3_channels.png", 6.8, 1.4, 6.0, 4.0, "Accuracy versus number of observed electrodes"));
+  bullets(s, F.exp1.bullets.slice(0, 3), 0.6, b4 + 0.15, 5.9, 6.85 - b4 - 0.15, 14);
+  bullets(s, F.exp2.bullets.slice(0, 2), 6.9, b4 + 0.15, 5.9, 6.85 - b4 - 0.15, 14);
   stamp(s);
   const t1 = F.exp1.table, ks = Object.keys(t1);
   s.addNotes(
@@ -177,10 +181,10 @@ Interpretation: electrodes carry redundant information - a low-dimensional laten
 {
   const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Results" });
   s.addText("Missing time bins and model complexity", { placeholder: "title" });
-  fitImage(s, "fig4_masking.png", 0.5, 1.4, 7.6, 3.9, "Accuracy and relative retention versus fraction of missing time bins");
-  fitImage(s, "fig5_complexity.png", 8.3, 1.4, 4.5, 3.9, "Accuracy versus parameter count");
-  bullets(s, F.exp3.bullets, 0.6, 5.45, 7.4, 1.4, 13);
-  bullets(s, [F.complexity_bullet], 8.4, 5.45, 4.4, 1.4, 13);
+  const b5 = fitImage(s, "fig4_masking.png", 0.5, 1.4, 8.0, 4.0, "Accuracy and relative retention versus fraction of missing time bins");
+  const b5r = fitImage(s, "fig5_complexity.png", 8.8, 1.4, 4.0, 4.3, "Accuracy versus parameter count");
+  bullets(s, F.exp3.bullets, 0.6, b5 + 0.15, 7.9, 6.85 - b5 - 0.15, 14);
+  bullets(s, [F.complexity_bullet], 8.9, b5r + 0.1, 3.9, 6.85 - b5r - 0.1, 14);
   stamp(s);
   s.addNotes(
 `[~75 s] Left: models trained on complete trials, tested with random time bins removed. ${F.exp3.bullets.join(". ")}.
@@ -203,7 +207,7 @@ Right: accuracy against number of fitted parameters on a log axis, with fit time
   const t3 = ["ssm", "dfine"].includes(best90)
     ? `Explicit state estimation buys robustness: at 90% missing bins, ${LBL[best90]} kept ${pct(e3[best90])} accuracy (GRU ${pct(e3.gru || 0)}).`
     : `Kalman inference alone did not guarantee robustness: ${LBL[best90]} was best at 90% missing bins.`;
-  const t2 = F.exp2.bullets[2];
+  const t2 = F.exp2.takeaway || F.exp2.bullets[2];
   const items = [t1, t2, t3];
   items.forEach((t, i) => {
     const y = 1.55 + i * 1.35;
@@ -224,8 +228,8 @@ Right: accuracy against number of fitted parameters on a log axis, with fit time
   ], { x: 8.75, y: 1.75, w: 3.75, h: 4.8, fontSize: 13, color: INK, valign: "top", paraSpaceAfter: 6, isTextBox: true, margin: 0 });
   stamp(s);
   s.addNotes(
-`[~45 s] Three takeaways. One: ${t1} Two: ${t2}. Three: ${t3}
-Practically, for a BCI that needs fast recalibration or must tolerate dropped samples, a linear SSM is a strong default, and nonlinear capacity should be added where the data regime shows it helps. Limitations: this is offline single-character classification with non-causal smoothing; the models differ in more than nonlinearity, so a GRU win would not prove the neural dynamics are nonlinear; and within-session scarcity is a proxy for, not a test of, cross-day recalibration. Thank you.
+`[~45 s] Three takeaways. One: ${t1} Two: ${t2} Three: ${t3}
+So for a BCI that needs fast recalibration or tolerates dropped samples, a linear SSM is a strong default. Limitations: offline single-character classification with non-causal smoothing, and the models differ in more than nonlinearity. Thank you.
 [REVISE these sentences after reading your real figures - they are generated from results.csv by simple rules.]`);
 }
 

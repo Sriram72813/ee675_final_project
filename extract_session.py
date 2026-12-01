@@ -18,8 +18,11 @@ out = {}
 for k, v in dat.items():
     if k.startswith("neuralActivityCube_"):
         v = np.asarray(v)
-        assert np.allclose(v, np.round(v)) and v.min() >= 0 and v.max() < 256, k
-        out[k] = v.astype(np.uint8)
+        if np.allclose(v, np.round(v)) and v.min() >= 0 and v.max() < 256:
+            out[k] = v.astype(np.uint8)          # raw threshold-crossing counts (expected)
+        else:
+            print(f"note: {k} is not raw counts (min {v.min():.2f}); keeping float32")
+            out[k] = v.astype(np.float32)
 for k in ["goPeriodOnsetTimeBin", "delayPeriodOnsetTimeBin", "blockList", "blockNumsTimeSeries"]:
     if k in dat:
         out[k] = np.asarray(dat[k]).astype(np.int64)
