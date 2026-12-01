@@ -4,7 +4,7 @@
     python extract_session.py path/to/handwritingBCIData/Datasets/t5.2019.05.08/singleLetters.mat
 
 Writes singleLetters_t5.2019.05.08.npz (uint8 counts + trial metadata, typically < 25 MB) that you can
-upload to the repo (handwriting_ssm/data/) via GitHub's web "Add file > Upload files" button.
+upload to the repo as data/singleLetters.npz via GitHub's web "Add file > Upload files" button.
 Needs only numpy + scipy.
 """
 import sys

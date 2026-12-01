@@ -24,8 +24,8 @@ Dryad blocks scripted downloads, so do this in a browser:
    python extract_session.py handwritingBCIData/Datasets/t5.2019.05.08/singleLetters.mat
    ```
    This writes `singleLetters_t5.2019.05.08.npz` (uint8 counts, a few MB).
-3. Put it at `handwriting_ssm/data/singleLetters.npz`. Either copy it locally, or upload it to
-   this branch on GitHub (Add file → Upload files) so a cloud session can use it.
+3. Put it at `data/singleLetters.npz` (rename it). Either copy it locally, or upload it to
+   the `main` branch on GitHub (Add file → Upload files) so a cloud session can use it.
 
 Then verify the structure and the go-cue bin (the script checks the cube alignment against the
 continuous recording):
