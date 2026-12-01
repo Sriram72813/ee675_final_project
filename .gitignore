@@ -6,7 +6,7 @@ results/synthetic*
 results/*.log
 checkpoints/*
 figures/synthetic_test/
-slides/node_modules/
+slides/node_modules
 slides/package*.json
 __pycache__/
 results/split_*.json
