@@ -1,0 +1,15 @@
+data/*
+!data/.gitkeep
+!data/singleLetters.npz
+results/preds/
+results/synthetic*
+results/*.log
+checkpoints/*
+figures/synthetic_test/
+slides/node_modules/
+slides/package*.json
+__pycache__/
+results/split_*.json
+results/summary.csv
+results/paired_differences.csv
+results/facts.json
