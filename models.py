@@ -171,6 +171,7 @@ class LinearSSM:
     def fit_dynamics(self, Y, verbose=False):
         Y = Y.astype(np.float64)
         N, T, p = Y.shape
+        self.d = min(self.d, p)      # latent dim cannot exceed observed channels (matters at 16 ch)
         d = self.d
         A, C, Q, r, mu0, V0 = self._init(Y)
         self.ll_trace = []

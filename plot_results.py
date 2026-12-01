@@ -65,23 +65,34 @@ def _curve(ax, df, x, models, label_end=True, ylabel="Held-out accuracy"):
 
 
 def fig_heatmap(data_path, out):
+    """Left: one raw trial. Right: trial average of held-out half. Electrode order = peak time of the
+    OTHER half's average (cross-validated sort, so the diagonal is not an artefact of sorting)."""
     import preprocess as pp
+    from scipy.ndimage import gaussian_filter1d
     X, y, _ = pp.load_single_letters(data_path)
     Xw = pp.window_and_bin(X)
-    c = pp.CHAR_LIST.index("a") if "a" in pp.CHAR_LIST else 0
-    trial = Xw[np.where(y == c)[0][0]]                     # (T, C) sqrt counts, one real trial
-    mean_c = Xw[y == c].mean(0)
-    order = np.argsort(np.argmax(mean_c, 0))               # sort electrodes by peak time of class mean
-    t = (np.arange(trial.shape[0]) + 0.5) * cfg.BIN_MS + cfg.WIN_START_MS
-    fig, ax = plt.subplots(figsize=(6.4, 3.6))
-    im = ax.imshow(trial[:, order].T, aspect="auto", cmap="Greys", origin="lower", interpolation="nearest",
-                   extent=[t[0] - cfg.BIN_MS / 2, t[-1] + cfg.BIN_MS / 2, 0, trial.shape[1]])
-    ax.set_xlabel("Time from go cue (ms)")
-    ax.set_ylabel("Electrode (sorted by peak time)")
-    ax.set_title("Single attempted-handwriting trial, character 'a'", fontsize=11, loc="left")
-    cb = fig.colorbar(im, ax=ax, pad=0.02)
-    cb.set_label(f"sqrt(threshold crossings / {cfg.BIN_MS} ms)")
-    _save(fig, out)
+    c = pp.CHAR_LIST.index("a")
+    idx = np.where(y == c)[0]
+    sort_half, show_half = idx[::2], idx[1::2]
+    sm = lambda A: gaussian_filter1d(A, 2, axis=-2)        # display-only smoothing (sigma = 40 ms)
+    z = lambda A: (A - A.mean(0)) / (A.std(0) + 1e-6)
+    mean_sort = z(sm(Xw[sort_half].mean(0)))
+    order = np.argsort(np.argmax(mean_sort, 0))
+    trial = Xw[show_half[0]][:, order]
+    avg = z(sm(Xw[show_half].mean(0)))[:, order]
+    ext = [cfg.WIN_START_MS, cfg.WIN_END_MS, 0, Xw.shape[2]]
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
+    im0 = axes[0].imshow(trial.T, aspect="auto", cmap="Greys", origin="lower", interpolation="nearest", extent=ext)
+    axes[0].set_title("One trial, character 'a' (raw sqrt counts)", loc="left", fontsize=11)
+    axes[0].set_ylabel("Electrode (sorted by peak time)")
+    im1 = axes[1].imshow(avg.T, aspect="auto", cmap="Greys", origin="lower", interpolation="nearest",
+                         extent=ext, vmin=-1, vmax=2.5)
+    axes[1].set_title(f"Average of {len(show_half)} held-out trials (z-scored)", loc="left", fontsize=11)
+    for ax in axes:
+        ax.set_xlabel("Time from go cue (ms)")
+    fig.colorbar(im0, ax=axes[0], pad=0.02, fraction=0.05)
+    fig.colorbar(im1, ax=axes[1], pad=0.02, fraction=0.05)
+    fig.tight_layout(); _save(fig, out)
 
 
 def fig_train(df, out):

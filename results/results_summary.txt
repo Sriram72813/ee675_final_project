@@ -1,0 +1,134 @@
+experiment       model  n_train_per_character  n_channels  mask_fraction     mean      min      max  count
+  channels       dfine                     20          16           0.00 0.457757 0.345622 0.520737      3
+  channels       dfine                     20          64           0.00 0.652842 0.594470 0.718894      3
+  channels       dfine                     20         128           0.00 0.706605 0.682028 0.723502      3
+  channels         gru                     20          16           0.00 0.172043 0.119816 0.271889      3
+  channels         gru                     20          64           0.00 0.399386 0.299539 0.451613      3
+  channels         gru                     20         128           0.00 0.588326 0.557604 0.622120      3
+  channels         ssm                     20          16           0.00 0.410138 0.313364 0.483871      3
+  channels         ssm                     20          64           0.00 0.662058 0.608295 0.746544      3
+  channels         ssm                     20         128           0.00 0.812596 0.806452 0.820276      3
+  channels   static_lr                     20          16           0.00 0.135177 0.087558 0.179724      3
+  channels   static_lr                     20          64           0.00 0.425499 0.345622 0.488479      3
+  channels   static_lr                     20         128           0.00 0.576037 0.557604 0.594470      3
+  channels temporal_lr                     20          16           0.00 0.359447 0.290323 0.442396      3
+  channels temporal_lr                     20          64           0.00 0.697389 0.603687 0.755760      3
+  channels temporal_lr                     20         128           0.00 0.798771 0.774194 0.820276      3
+      full       dfine                     20         192           0.00 0.731183 0.672811 0.760369      3
+      full         gru                     20         192           0.00 0.648233 0.594470 0.682028      3
+      full         ssm                     20         192           0.00 0.838710 0.824885 0.852535      3
+      full   static_lr                     20         192           0.00 0.652842 0.631336 0.686636      3
+      full temporal_lr                     20         192           0.00 0.835637 0.829493 0.843318      3
+   masking       dfine                     20         192           0.25 0.668203 0.622120 0.728111      3
+   masking       dfine                     20         192           0.50 0.519201 0.405530 0.594470      3
+   masking       dfine                     20         192           0.75 0.264209 0.239631 0.281106      3
+   masking       dfine                     20         192           0.90 0.090630 0.073733 0.105991      3
+   masking         gru                     20         192           0.25 0.483871 0.470046 0.502304      3
+   masking         gru                     20         192           0.50 0.287250 0.267281 0.313364      3
+   masking         gru                     20         192           0.75 0.107527 0.078341 0.133641      3
+   masking         gru                     20         192           0.90 0.043011 0.032258 0.050691      3
+   masking         ssm                     20         192           0.25 0.826421 0.801843 0.838710      3
+   masking         ssm                     20         192           0.50 0.804916 0.797235 0.815668      3
+   masking         ssm                     20         192           0.75 0.745008 0.728111 0.755760      3
+   masking         ssm                     20         192           0.90 0.473118 0.442396 0.502304      3
+   masking   static_lr                     20         192           0.25 0.591398 0.539171 0.626728      3
+   masking   static_lr                     20         192           0.50 0.503840 0.474654 0.534562      3
+   masking   static_lr                     20         192           0.75 0.345622 0.317972 0.382488      3
+   masking   static_lr                     20         192           0.90 0.207373 0.193548 0.230415      3
+   masking temporal_lr                     20         192           0.25 0.838710 0.829493 0.852535      3
+   masking temporal_lr                     20         192           0.50 0.784946 0.746544 0.815668      3
+   masking temporal_lr                     20         192           0.75 0.685100 0.622120 0.728111      3
+   masking temporal_lr                     20         192           0.90 0.465438 0.451613 0.474654      3
+train_size       dfine                      2         192           0.00 0.222734 0.184332 0.258065      3
+train_size       dfine                      5         192           0.00 0.439324 0.350230 0.502304      3
+train_size       dfine                     10         192           0.00 0.662058 0.608295 0.700461      3
+train_size         gru                      2         192           0.00 0.104455 0.082949 0.133641      3
+train_size         gru                      5         192           0.00 0.334869 0.308756 0.364055      3
+train_size         gru                     10         192           0.00 0.592934 0.585253 0.603687      3
+train_size         ssm                      2         192           0.00 0.410138 0.354839 0.474654      3
+train_size         ssm                      5         192           0.00 0.645161 0.622120 0.668203      3
+train_size         ssm                     10         192           0.00 0.758833 0.746544 0.778802      3
+train_size   static_lr                      2         192           0.00 0.139785 0.092166 0.179724      3
+train_size   static_lr                      5         192           0.00 0.331797 0.308756 0.354839      3
+train_size   static_lr                     10         192           0.00 0.499232 0.488479 0.511521      3
+train_size temporal_lr                      2         192           0.00 0.301075 0.258065 0.359447      3
+train_size temporal_lr                      5         192           0.00 0.623656 0.589862 0.649770      3
+train_size temporal_lr                     10         192           0.00 0.738863 0.700461 0.769585      3
+
+Complexity:
+                acc     lo     hi   params  train_s
+model                                             
+dfine        0.731  0.673  0.760  23615.0  142.077
+gru          0.648  0.594  0.682  51551.0  107.195
+ssm          0.839  0.825  0.853  18399.0   56.854
+static_lr    0.653  0.631  0.687   5983.0   13.880
+temporal_lr  0.836  0.829  0.843  29791.0   40.767
+
+Paired differences (accuracy points):
+ experiment  n_train_per_character  n_channels  mask_fraction        comparison  mean_diff  min_diff  max_diff  n_splits  a_wins
+  channels                     20          16           0.00         ssm - gru      0.238     0.189     0.313         3       3
+  channels                     20          64           0.00         ssm - gru      0.263     0.184     0.309         3       3
+  channels                     20         128           0.00         ssm - gru      0.224     0.189     0.263         3       3
+      full                     20         192           0.00         ssm - gru      0.190     0.157     0.230         3       3
+   masking                     20         192           0.25         ssm - gru      0.343     0.332     0.359         3       3
+   masking                     20         192           0.50         ssm - gru      0.518     0.502     0.530         3       3
+   masking                     20         192           0.75         ssm - gru      0.637     0.618     0.677         3       3
+   masking                     20         192           0.90         ssm - gru      0.430     0.396     0.452         3       3
+train_size                      2         192           0.00         ssm - gru      0.306     0.267     0.378         3       3
+train_size                      5         192           0.00         ssm - gru      0.310     0.304     0.313         3       3
+train_size                     10         192           0.00         ssm - gru      0.166     0.161     0.175         3       3
+  channels                     20          16           0.00       ssm - dfine     -0.048    -0.088    -0.023         3       0
+  channels                     20          64           0.00       ssm - dfine      0.009    -0.014     0.028         3       2
+  channels                     20         128           0.00       ssm - dfine      0.106     0.097     0.124         3       3
+      full                     20         192           0.00       ssm - dfine      0.108     0.078     0.152         3       3
+   masking                     20         192           0.25       ssm - dfine      0.158     0.111     0.184         3       3
+   masking                     20         192           0.50       ssm - dfine      0.286     0.221     0.392         3       3
+   masking                     20         192           0.75       ssm - dfine      0.481     0.456     0.516         3       3
+   masking                     20         192           0.90       ssm - dfine      0.382     0.369     0.410         3       3
+train_size                      2         192           0.00       ssm - dfine      0.187     0.171     0.217         3       3
+train_size                      5         192           0.00       ssm - dfine      0.206     0.143     0.272         3       3
+train_size                     10         192           0.00       ssm - dfine      0.097     0.074     0.138         3       3
+  channels                     20          16           0.00       dfine - gru      0.286     0.221     0.401         3       3
+  channels                     20          64           0.00       dfine - gru      0.253     0.198     0.295         3       3
+  channels                     20         128           0.00       dfine - gru      0.118     0.092     0.166         3       3
+      full                     20         192           0.00       dfine - gru      0.083     0.078     0.092         3       3
+   masking                     20         192           0.25       dfine - gru      0.184     0.152     0.226         3       3
+   masking                     20         192           0.50       dfine - gru      0.232     0.138     0.281         3       3
+   masking                     20         192           0.75       dfine - gru      0.157     0.147     0.161         3       3
+   masking                     20         192           0.90       dfine - gru      0.048     0.028     0.074         3       3
+train_size                      2         192           0.00       dfine - gru      0.118     0.092     0.161         3       3
+train_size                      5         192           0.00       dfine - gru      0.104     0.041     0.171         3       3
+train_size                     10         192           0.00       dfine - gru      0.069     0.023     0.097         3       3
+  channels                     20          16           0.00 ssm - temporal_lr      0.051     0.023     0.088         3       3
+  channels                     20          64           0.00 ssm - temporal_lr     -0.035    -0.101     0.005         3       1
+  channels                     20         128           0.00 ssm - temporal_lr      0.014     0.000     0.032         3       2
+      full                     20         192           0.00 ssm - temporal_lr      0.003    -0.009     0.023         3       1
+   masking                     20         192           0.25 ssm - temporal_lr     -0.012    -0.032     0.009         3       1
+   masking                     20         192           0.50 ssm - temporal_lr      0.020    -0.014     0.051         3       2
+   masking                     20         192           0.75 ssm - temporal_lr      0.060     0.023     0.134         3       3
+   masking                     20         192           0.90 ssm - temporal_lr      0.008    -0.009     0.032         3       1
+train_size                      2         192           0.00 ssm - temporal_lr      0.109     0.041     0.217         3       3
+train_size                      5         192           0.00 ssm - temporal_lr      0.022     0.014     0.032         3       3
+train_size                     10         192           0.00 ssm - temporal_lr      0.020    -0.018     0.078         3       1
+  channels                     20          16           0.00   ssm - static_lr      0.275     0.175     0.346         3       3
+  channels                     20          64           0.00   ssm - static_lr      0.237     0.143     0.304         3       3
+  channels                     20         128           0.00   ssm - static_lr      0.237     0.217     0.249         3       3
+      full                     20         192           0.00   ssm - static_lr      0.186     0.166     0.198         3       3
+   masking                     20         192           0.25   ssm - static_lr      0.235     0.212     0.263         3       3
+   masking                     20         192           0.50   ssm - static_lr      0.301     0.267     0.341         3       3
+   masking                     20         192           0.75   ssm - static_lr      0.399     0.346     0.438         3       3
+   masking                     20         192           0.90   ssm - static_lr      0.266     0.244     0.304         3       3
+train_size                      2         192           0.00   ssm - static_lr      0.270     0.253     0.295         3       3
+train_size                      5         192           0.00   ssm - static_lr      0.313     0.290     0.336         3       3
+train_size                     10         192           0.00   ssm - static_lr      0.260     0.253     0.267         3       3
+  channels                     20          16           0.00 temporal_lr - gru      0.187     0.166     0.226         3       3
+  channels                     20          64           0.00 temporal_lr - gru      0.298     0.286     0.304         3       3
+  channels                     20         128           0.00 temporal_lr - gru      0.210     0.180     0.263         3       3
+      full                     20         192           0.00 temporal_lr - gru      0.187     0.161     0.240         3       3
+   masking                     20         192           0.25 temporal_lr - gru      0.355     0.327     0.373         3       3
+   masking                     20         192           0.50 temporal_lr - gru      0.498     0.479     0.535         3       3
+   masking                     20         192           0.75 temporal_lr - gru      0.578     0.544     0.594         3       3
+   masking                     20         192           0.90 temporal_lr - gru      0.422     0.406     0.442         3       3
+train_size                      2         192           0.00 temporal_lr - gru      0.197     0.161     0.226         3       3
+train_size                      5         192           0.00 temporal_lr - gru      0.289     0.281     0.300         3       3
+train_size                     10         192           0.00 temporal_lr - gru      0.146     0.097     0.180         3       3

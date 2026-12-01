@@ -14,6 +14,27 @@ threshold crossings (Willett et al., 2021), comparing:
 under three kinds of data scarcity: training trials (2–20/char), electrodes (16–192), and missing
 time bins at test (0–90 %), plus an accuracy–complexity comparison.
 
+## Results (session t5.2019.05.08, 3 splits; mean accuracy, chance 3.2%)
+
+| | Static LR | Temporal LR | Linear SSM | DFINE | GRU |
+|---|---|---|---|---|---|
+| 2 trials/char | 14% | 30% | **41%** | 22% | 10% |
+| 20 trials/char | 65% | **84%** | **84%** | 73% | 65% |
+| 16 electrodes | 14% | 36% | 41% | **46%** | 17% |
+| 75% bins missing | 35% | 69% | **75%** | 26% | 11% |
+| parameters | 6k | 30k | 18k | 24k | 52k |
+
+1. The linear SSM is best or tied at every training size and beats the GRU on every split; its
+   advantage over timing-only temporal LR is confined to the scarcest-label regime (2 trials/char).
+2. DFINE's nonlinear embedding wins only with few electrodes (16); linear models lead at 128+.
+3. Under test-time masking the SSM degrades gracefully while DFINE collapses despite Kalman
+   inference: its learned transition matrix is unstable (largest |eigenvalue| 1.18–1.24 vs 0.99,
+   all splits; `latent_recovery.py`, figure `figS_latent_recovery.png`).
+
+Figures: `figures/fig1`–`fig5`, `figS`. Raw rows: `results/results.csv`; per-split paired
+differences: `results/paired_differences.csv`. Deck: `EE675_final_presentation.pptx`
+(rebuild with `./make_deck.sh`). Hyper-parameter selection: `TUNING.md`.
+
 ## 1. Get the data (one manual step)
 
 Dryad blocks scripted downloads, so do this in a browser:
@@ -61,7 +82,7 @@ about 45 minutes.
   missing per trial). All are identical across models.
 * Readout: StandardScaler + L2 multinomial logistic regression; penalty chosen by stratified
   inner CV on the training data only (validation data comes out of the labeled budget).
-* SSM: d = 32 (chosen from 8/16/32 on validation, see TUNING.md), PCA initialization, 20 EM iterations, diagonal R, information-form Kalman filter
+* SSM: d = 32 (chosen from 8/16/32 on validation, see TUNING.md; capped at the number of electrodes, so d = 16 with 16 electrodes), PCA initialization, 20 EM iterations, diagonal R, information-form Kalman filter
   (never inverts a 192×192 matrix) and RTS smoother. Tested against a naive KF/RTS (≤1e-15
   difference with masks) and the EM log-likelihood is monotone.
 * Missing bins: the Kalman filter (SSM, DFINE) skips the measurement update; GRU sees

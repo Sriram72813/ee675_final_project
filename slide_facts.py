@@ -110,6 +110,22 @@ def main():
         f["paired_ssm_gru"] = [dict(zip(["experiment", "n_train", "n_channels", "mask"], k),
                                     mean=round(r["mean"], 3), min=round(r["min"], 3), max=round(r["max"], 3),
                                     n=int(r["count"])) for k, r in d.iterrows()]
+    # ---- all paired comparisons (per-split differences) ----------------------
+    from plot_results import paired_table
+    pt = paired_table(df)
+    f["paired"] = {f"{r.comparison}|{r.experiment}|{r.n_train_per_character}|{r.n_channels}|{r.mask_fraction}":
+                   {"mean": round(r.mean_diff, 3), "min": round(r.min_diff, 3), "max": round(r.max_diff, 3),
+                    "wins": int(r.a_wins), "n": int(r.n_splits)} for r in pt.itertuples()}
+
+    # ---- latent-recovery diagnostic (latent_recovery.py), if run --------------
+    lr_files = sorted(Path(a.results).parent.glob("latent_recovery_s*.csv"))
+    if lr_files:
+        lr = pd.concat([pd.read_csv(p) for p in lr_files])
+        lr["value"] = lr.value.replace([float("inf"), float("-inf")], -1e9).clip(lower=-1e9)   # diverged fits
+        g = lr.groupby(["analysis", "model", "x"]).value.agg(["mean", "min", "max", "count"]).reset_index()
+        f["latent"] = {f"{r.analysis}|{r.model}|{r.x:g}": {"mean": float(r["mean"]), "min": float(r["min"]),
+                                                          "max": float(r["max"]), "n": int(r["count"])}
+                       for _, r in g.iterrows()}
     json.dump(f, open(out, "w"), indent=1)
     print(json.dumps({k: v for k, v in f.items() if k != "paired_ssm_gru"}, indent=1)[:4000])
 
