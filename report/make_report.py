@@ -137,9 +137,9 @@ P("Brain–computer interfaces (BCIs) must be recalibrated frequently, often fro
   "DFINE (nonlinear embedding with linear dynamics), a GRU, and two logistic-regression baselines under three forms of "
   "data scarcity: fewer labeled trials, fewer electrodes, and missing time bins. The linear SSM was the best or tied-best "
   "model with any number of training trials and beat the GRU on every split (41% vs 10% accuracy with two trials per "
-  "character; chance 3.2%). DFINE was best only when 16 electrodes were observed. Under test-time masking the SSM kept "
+  "character; chance 3.2%). DFINE was best only when 16 electrodes were observed, and a control with a linear encoder showed that this advantage did not come from its nonlinearity. Under test-time masking the SSM kept "
   "89% of its accuracy with 75% of bins missing, whereas DFINE kept 36% despite also using Kalman inference; DFINE's "
-  "learned transition matrix was unstable (largest eigenvalue magnitude 1.21 vs 0.99). Our hypothesis was supported for "
+  "learned transition matrix was unstable (largest eigenvalue magnitude 1.21 vs 0.99), and across DFINE architectures less stable dynamics predicted worse robustness (r = −0.88). Training curves showed the GRU overfitting from the first steps with two trials per character, whereas the SSM's held-out likelihood improved at every EM iteration. Our hypothesis was supported for "
   "label scarcity but contradicted for electrode count, and missing-data robustness required stable learned dynamics "
   "rather than Kalman inference alone.", bold_lead="Abstract. ", size=10, after=6)
 
@@ -270,7 +270,7 @@ P("We report means over the three splits with the minimum–maximum range. Becau
 # =====================================================================================
 doc.add_heading("3. Results", level=1)
 # =====================================================================================
-FIGURE(["fig1_neural_heatmap.png"], [6.3],
+FIGURE(["fig1_neural_heatmap.png"], [5.6],
        "Figure 1. Neural activity during attempted writing of 'a'. Left: one trial (square-root counts). Right: average of "
        "13 held-out trials (z-scored, smoothed for display only). Electrodes are ordered by peak time computed on the other "
        "14 trials, so the sequence is not an artefact of sorting.")
@@ -280,7 +280,7 @@ P("Single trials are dominated by noise; most 20 ms bins contain zero or one thr
   "which a denoising latent-state model could help.")
 
 doc.add_heading("3.1 Labeled-data scarcity favours the linear SSM", level=2)
-FIGURE(["fig2_training_trials.png", "fig3_channels.png"], [3.15, 3.15],
+FIGURE(["fig2_training_trials.png", "fig3_channels.png"], [2.9, 2.9],
        "Figure 2. Left: accuracy vs. training trials per character (192 electrodes). Right: accuracy vs. observed "
        "electrodes (20 trials/char). Lines: mean of 3 splits; bands: min–max; dotted: chance.")
 TABLE(["Trials/char", "Static LR", "Temporal LR", "Linear SSM", "DFINE", "GRU", "SSM − GRU (wins)"],
@@ -311,7 +311,7 @@ P("The temporal-LR control qualifies this. From five trials per character upward
   "as often but assigned better-calibrated probabilities. At two trials per character the GRU's cross-entropy was 8.8 "
   "nats (vs 2.4 for the SSM): it was confidently wrong, the signature of overfitting.")
 
-doc.add_heading("3.2 Few electrodes favour DFINE's nonlinear embedding", level=2)
+doc.add_heading("3.2 Few electrodes favour DFINE, but not because of its nonlinearity", level=2)
 TABLE(["Electrodes", "Static LR", "Temporal LR", "Linear SSM", "DFINE", "GRU", "SSM − DFINE (SSM wins)"],
       [["16", "14", "36", "41", "46", "17", "−5 (0/3)"],
        ["64", "43", "70", "66", "65", "40", "+1 (2/3)"],
@@ -324,18 +324,24 @@ P("Contrary to our hypothesis, the nonlinear models did not benefit disproportio
   "Fig. 2 right). DFINE was the best model with only 16 electrodes (46% vs 41% for the SSM, ahead on all three splits, "
   "also the lowest cross-entropy, 1.98 vs 2.56 nats), roughly tied at 64, and clearly behind the linear models at 128 "
   "and 192 (71–73% vs 81–84%). The GRU stayed far behind at every electrode count.")
-P("We see two plausible explanations, which we did not separate experimentally. (i) With 16 electrodes each bin holds "
-  "a handful of near-binary, strongly non-Gaussian counts and the latent state is only weakly observed; a nonlinear "
-  "encoder can combine these few signals in ways a weighted sum cannot. With many electrodes the state is redundantly "
-  "observed (the SSM keeps 97% of its 192-electrode accuracy with 128 electrodes), so a linear map suffices. (ii) "
-  "DFINE's first encoder layer and last decoder layer scale with the number of electrodes (about 0.5k weights each at "
-  "16 electrodes, 6k at 192), so at high electrode counts it has many more weights to fit from the same 620 trials; its "
-  "accuracy plateaued (71% → 73%) while the SSM kept improving. Part of DFINE's deficit at 192 electrodes may therefore "
-  "reflect fitting difficulty rather than the uselessness of nonlinearity. The SSM is also more constrained at 16 "
-  "electrodes, where its latent dimension is capped at 16 and its Gaussian noise model fits sparse counts poorly.")
+P("We first suspected that DFINE's nonlinear encoder extracts more from a sparse, non-Gaussian view of the latent "
+  "state. A follow-up sweep of DFINE's encoder/decoder (Appendix D, Fig. D2) rejected this. A DFINE with no hidden "
+  "layers, i.e. a linear embedding, reached 44% (36–50%) at 16 electrodes, matching the default nonlinear encoder (46%) "
+  "and still beating the SSM on all three splits (+1 to +5 points). DFINE's few-electrode advantage must therefore come "
+  "from its other differences from the SSM: it is trained to predict future activity rather than to maximise the "
+  "Gaussian likelihood of the raw counts, and it fits a separate 16-dimensional manifold layer with its own noise model, "
+  "which may handle sparse, near-binary 16-channel data better than EM's Gaussian model of the raw channels (the SSM's "
+  "latent dimension is also capped at 16 there). With many electrodes the latent state is redundantly observed (the SSM "
+  "keeps 97% of its 192-electrode accuracy with 128 electrodes), and the linear models lead.")
+P("The sweep also showed that DFINE's architecture matters at 192 electrodes, a choice we had fixed in advance at the "
+  "torchDFINE default. Two hidden layers of 64 units reached 79% (77–81%) and the linear encoder 78%, versus 73% for the "
+  "default; a large encoder (three layers of 128 units, 126k parameters) failed to train (27%, and 8% at 16 electrodes). "
+  "Because this sweep looked at test accuracy, we report it as a sensitivity analysis rather than replacing the main "
+  "results: a well-chosen DFINE narrows its gap to the SSM (84%) from 11 to about 5 points but does not close it, and "
+  "a nonlinear encoder still gave no advantage over a linear one.")
 
 doc.add_heading("3.3 Robustness to missing bins requires stable learned dynamics", level=2)
-FIGURE(["fig4_masking.png"], [6.3],
+FIGURE(["fig4_masking.png"], [5.6],
        "Figure 3. Experiment 3: models trained on complete trials and tested with random time bins removed. Left: "
        "accuracy (bands: min–max over splits). Right: accuracy relative to each model's unmasked accuracy.")
 P("The linear SSM degraded most gracefully (Fig. 3): it retained 96% of its accuracy with half the bins missing and "
@@ -350,7 +356,7 @@ P("The unexpected result was DFINE. Although it uses the same Kalman inference a
   "and measured (i) how well the smoothed latent trajectory computed from masked input matched the trajectory from "
   "complete input (R², test trials), (ii) the eigenvalues of the learned transition matrix A, and (iii) the model's "
   "k-step-ahead prediction error (Fig. 4).")
-FIGURE(["figS_latent_recovery.png"], [6.0],
+FIGURE(["figS_latent_recovery.png"], [5.0],
        "Figure 4. Diagnostic (split 0; same pattern on all splits). Left: R² between latents inferred from masked and "
        "complete input; off-scale values are clipped. Right: k-step-ahead prediction error relative to 1-step.")
 B([("DFINE learned unstable dynamics on every split. ", "The largest eigenvalue magnitude of A was 1.18–1.24 (mean "
@@ -368,11 +374,14 @@ P("The explanation lies in the training objectives. DFINE is trained to predict 
   "without bound and the readout receives out-of-distribution features. EM, in contrast, maximises the likelihood of "
   "the entire trajectory, so unstable dynamics are heavily penalised. The lesson is that Kalman inference makes a model "
   "robust to missing data only if its learned dynamics are stable over the horizons it must bridge.")
+P("Two further observations support this explanation (Appendix D). The instability is learned: the largest eigenvalue "
+  "of DFINE's A rose from 1.00 at initialisation to 1.21 after 600 training steps, on every split. And across the twelve "
+  "working DFINE architecture fits at 192 electrodes, a larger eigenvalue predicted worse robustness (correlation −0.88 "
+  "between the largest |eigenvalue| and the accuracy retained with 75% of bins missing). The most stable variant, the "
+  "linear encoder (|λ|max ≈ 1.05), retained 68% at 75% missing versus 36% for the default, but no architecture reached "
+  "|λ| < 1 or the SSM's 89%. The training objective, not the network size, is the likely cause.")
 
 doc.add_heading("3.4 Accuracy, likelihood and complexity", level=2)
-FIGURE(["fig5_complexity.png"], [3.3],
-       "Figure 5. Accuracy (20 trials/char, 192 electrodes) vs. fitted parameters (log scale); bars: min–max over "
-       "splits; mean fit time in the legend.")
 TABLE(["Model", "Accuracy", "Held-out log-loss (nats)", "Params", "Fit time (s)"],
       [["Linear SSM", "84% (82–85)", "0.69 (0.65–0.74)", "18.4k", "57"],
        ["Temporal LR", "84% (83–84)", "1.15 (0.88–1.31)", "29.8k", "41"],
@@ -383,7 +392,7 @@ TABLE(["Model", "Accuracy", "Held-out log-loss (nats)", "Params", "Fit time (s)"
       "Table 4. Full-data comparison (mean and min–max over 3 splits). Log-loss is the mean negative log-probability "
       "of the true character on test trials (lower is better; chance = ln 31 = 3.43).",
       bold_cells={(0, 1), (0, 2), (1, 1)})
-P("Additional parameters did not buy accuracy (Fig. 5, Table 4). The SSM achieved the highest accuracy and by far the "
+P("Additional parameters did not buy accuracy (Table 4; Fig. D3). The SSM achieved the highest accuracy and by far the "
   "best held-out log-likelihood with 18k parameters and trained 2–2.5 times faster than DFINE or the GRU on a CPU; the "
   "GRU, with 52k parameters, tied the 6k-parameter static baseline. We considered AIC and BIC (Akaike, 1974; Schwarz, "
   "1978) but did not use them for this comparison. The SSM's and DFINE's own likelihoods describe neural activity "
@@ -392,6 +401,29 @@ P("Additional parameters did not buy accuracy (Fig. 5, Table 4). The SSM achieve
   "25,000–100,000, so AIC and BIC would rank the pipelines purely by parameter count. Moreover, all models are "
   "regularised, so k overstates their effective complexity. Held-out log-likelihood, the quantity AIC approximates, is "
   "the appropriate criterion here, and it ranks the SSM first.")
+
+doc.add_heading("3.5 Do the neural models overfit? Training curves", level=2)
+P("To check whether the GRU's and DFINE's weaker results reflect overfitting, we tracked training and held-out "
+  "performance during training with two and twenty trials per character (Appendix D, Fig. D1; all settings were fixed "
+  "beforehand and nothing was selected from these curves).")
+B([("GRU, 2 trials/char: overfits immediately. ", "Training accuracy reached 100% within about 600 steps while held-out "
+                                                   "cross-entropy rose monotonically from its value at initialisation "
+                                                   "(3.4 → 8.9 nats); held-out accuracy never exceeded 12%. No training "
+                                                   "budget would have helped: 62 labels cannot constrain 52k parameters."),
+   ("GRU, 20 trials/char: data-limited, not over-trained. ", "Held-out loss was still decreasing at the 3000-step "
+                                                             "budget (minimum at step 2900), with a train/test accuracy gap "
+                                                             "of 85% vs 66%."),
+   ("DFINE, 2 trials/char: overfits its own objective early. ", "Held-out prediction loss was lowest after 100 steps "
+                                                                "and downstream accuracy peaked at 34% there, versus 21% "
+                                                                "at the 600 steps used. Early stopping on held-out "
+                                                                "unlabeled neural data, which needs no labels, could "
+                                                                "recover much of this gap. With 20 trials/char DFINE did "
+                                                                "not overfit (accuracy flat at about 75% from step 100)."),
+   ("Linear SSM: no overfitting. ", "Held-out log-likelihood improved at every EM iteration with both 2 and 20 trials "
+                                    "per character; the train–test gap was 3.3 nats per time bin with two trials and "
+                                    "0.6 with twenty.")])
+P("The SSM's label efficiency is therefore not an artefact of training budgets, though DFINE's low-data result would "
+  "improve with early stopping.")
 
 # =====================================================================================
 doc.add_heading("4. Conclusion", level=1)
@@ -402,9 +434,10 @@ B([("Linear dynamics were sufficient in every regime tested, and decisively bett
     "approach (41% vs 10% for the GRU with two trials per character). Beyond the scarcest regime most of its accuracy "
     "advantage came from exploiting timing, which a timing-aware linear baseline also captured, but its probabilities "
     "remained the best calibrated."),
-   ("Nonlinearity paid off only in the representation, and only when electrodes were scarce. ",
-    "DFINE's nonlinear embedding helped with 16 electrodes, where the latent state is weakly and non-Gaussianly observed, "
-    "but not with 128 or more, where electrodes are redundant and a linear map suffices."),
+   ("Nonlinearity did not pay off in any regime we tested. ",
+    "DFINE was the best model with 16 electrodes, but a linear-encoder DFINE did as well, so that advantage comes from "
+    "its predictive, two-layer latent structure rather than from nonlinearity; with 128 or more electrodes the linear "
+    "SSM led every DFINE variant, and the GRU trailed everywhere."),
    ("Robustness to missing data requires stable learned dynamics, not only Kalman inference. ",
     "The SSM, with stable dynamics from likelihood-based fitting, degraded gracefully; DFINE, whose short-horizon "
     "objective left its dynamics unstable, failed despite identical inference machinery.")], style="List Number")
@@ -416,23 +449,28 @@ doc.paragraphs[-1].add_run("The first half of the hypothesis was supported: line
                            "observations favoured linear, not nonlinear, models. We think the hypothesis failed for "
                            "electrodes because added electrodes make the latent state more redundantly observed, which "
                            "reduces rather than increases the need for a flexible observation model, while also enlarging "
-                           "the nonlinear models' input layers. For practitioners: when calibration data are scarce or "
-                           "recordings are unreliable, a linear SSM is a strong default; a nonlinear embedding is worth "
-                           "considering when only a few channels are usable.")
+                           "the nonlinear models' input layers. The architecture control sharpened this: even where a "
+                           "nonlinear model won, its nonlinearity was not the reason. For practitioners: when calibration "
+                           "data are scarce or recordings are unreliable, a linear SSM is a strong default; with very few "
+                           "usable channels, a DFINE-style predictive latent model, even with a linear encoder, is worth "
+                           "trying.")
 P("Limitations. ", bold_lead=None).runs[0].bold = True
 doc.paragraphs[-1].add_run("This is offline single-character classification with non-causal smoothing, not real-time "
                            "decoding. The models differ in objective, supervision and size as well as in nonlinearity, so "
                            "the results do not show that motor cortical dynamics are linear. The GRU and DFINE were tuned "
                            "only lightly (the GRU's validation accuracy ranged from 17% to 74% across reasonable settings, "
-                           "the SSM's from 74% to 87%), DFINE's latent dimensions were not tuned, and neither neural model "
-                           "was trained with masking. We used one participant and one session, so within-session scarcity "
+                           "the SSM's from 74% to 87%); DFINE's architecture was fixed at the default before the main runs, "
+                           "and a post-hoc sweep found better encoders (up to 79% at 192 electrodes) that narrow but do "
+                           "not close its gap to the SSM; neither neural model was trained with masking or early stopping. We used one participant and one session, so within-session scarcity "
                            "stands in for, but does not test, cross-day recalibration. Three overlapping splits support "
                            "descriptive ranges, not significance tests.")
 P("Next steps. ", bold_lead=None).runs[0].bold = True
 doc.paragraphs[-1].add_run("(1) Test whether stability explains DFINE's failure by constraining the spectral radius of A, "
                            "lengthening the prediction horizon, or training with random masks; the same masking "
-                           "augmentation is the fair test for the GRU. (2) Separate the two explanations for DFINE's "
-                           "16-electrode advantage by removing its tanh activations (a linear encoder) at 16 electrodes. "
+                           "augmentation is the fair test for the GRU. (2) Add early stopping on held-out unlabeled neural "
+                           "data to DFINE (its low-data accuracy peaked at 34% vs 21% at the budget used), and isolate "
+                           "which non-nonlinear component, the predictive objective or the separate manifold layer, gives "
+                           "it the few-electrode advantage. "
                            "(3) Extend the training-size curve with additional sessions or the sentence data to locate a "
                            "possible SSM–GRU crossover, and test cross-session transfer to address real recalibration. "
                            "(4) Evaluate causal (filtered) inference for real-time use, and point-process observation "
@@ -525,6 +563,31 @@ TABLE(["Condition", "Static LR", "Temporal LR", "Linear SSM", "DFINE", "GRU"],
       "Table C1. Mean held-out cross-entropy (nats per trial; lower is better; chance = 3.43). Experiment 2 rows use 20 "
       "trials per character.",
       bold_cells={(0, 3), (1, 3), (2, 3), (3, 3), (4, 4), (5, 3), (6, 3)})
+
+doc.add_heading("Appendix D. Training curves and DFINE architecture sweep", level=1)
+FIGURE(["figS2_learning_curves.png"], [6.5],
+       "Figure D1. Training (dashed) vs. held-out (solid) curves, mean and min–max over 3 splits, 192 electrodes. "
+       "Top: 2 trials/char; bottom: 20 trials/char. Columns: GRU cross-entropy and accuracy; DFINE k-step prediction "
+       "loss and readout accuracy; SSM negative log-likelihood per time bin. Dotted line: training budget used in the "
+       "main experiments.")
+FIGURE(["figS3_dfine_arch.png"], [6.5],
+       "Figure D2. DFINE encoder/decoder sweep (20 trials/char, 3 splits; tick labels give parameters at 192 electrodes). "
+       "Left: accuracy at 192 (solid) and 16 (dashed) electrodes; blue lines: linear SSM. Middle: accuracy retained with "
+       "50% and 75% of bins missing (192 electrodes). Right: largest |eigenvalue| of A; values above 1 are unstable.")
+FIGURE(["fig5_complexity.png"], [3.2],
+       "Figure D3. Accuracy (20 trials/char, 192 electrodes) vs. fitted parameters (log scale); bars: min–max over "
+       "splits; mean fit time in the legend.")
+TABLE(["Encoder hidden layers", "Params (192 el.)", "Acc. 192 el.", "Acc. 16 el.", "Retained, 75% missing", "|λ|max (192 el.)"],
+      [["none (linear)", "12k", "78% (77–78)", "44% (36–50)", "68%", "1.05"],
+       ["[16]", "13k", "75% (73–77)", "40% (27–49)", "58%", "1.12"],
+       ["[32,32,32] (default)", "24k", "73% (67–76)", "46% (35–52)", "36%", "1.26"],
+       ["[64,64]", "41k", "79% (77–81)", "42% (30–50)", "65%", "1.12"],
+       ["[128,128,128]", "126k", "27% (14–34)", "8% (4–17)", "20%", "1.31"],
+       ["Linear SSM (reference)", "18k", "84% (82–85)", "41% (31–48)", "89%", "0.99"]],
+      [1.6, 1.0, 1.0, 1.0, 1.15, 0.95],
+      "Table D1. DFINE architecture sweep, mean (min–max) over 3 splits. This sweep used test accuracy, so it is a "
+      "sensitivity analysis; the main results keep the architecture fixed in advance.",
+      bold_cells={(3, 2), (0, 3), (2, 3), (5, 2), (5, 4), (5, 5)})
 
 OUT.parent.mkdir(exist_ok=True)
 doc.save(OUT)

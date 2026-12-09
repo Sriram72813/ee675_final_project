@@ -93,7 +93,7 @@ def dfine_arch():
         axes[0].axhline(ref, color=cfg.COLORS["ssm"], ls="-" if n_ch == 192 else "--", lw=1.2,
                         label=f"Linear SSM, {n_ch} electrodes")
     axes[0].set_ylabel("Held-out accuracy (20 trials/char)"); axes[0].set_title("Accuracy vs. encoder size", loc="left")
-    axes[0].legend(fontsize=8)
+    axes[0].legend(fontsize=8, loc="center right")
     d = df[df.n_channels == 192].copy()
     d["ret75"] = d.acc_mask75 / d.accuracy
     g = d.groupby("arch")
@@ -110,8 +110,8 @@ def dfine_arch():
         mu, lo, hi = gg.mean().reindex(order), gg.min().reindex(order), gg.max().reindex(order)
         axes[2].errorbar(x, mu, yerr=[mu - lo, hi - mu], marker=mk, color=cfg.COLORS["dfine"], capsize=3,
                          ls="-" if n_ch == 192 else "--", label=f"{n_ch} electrodes")
-    axes[2].axhline(1.0, color="#9c9c9c", ls=":", lw=1); axes[2].text(x[0], 1.0, " stability boundary", fontsize=8,
-                                                                       color="#666666", va="bottom")
+    axes[2].axhline(1.0, color="#9c9c9c", ls=":", lw=1); axes[2].text(x[-1], 0.985, "stability boundary ", fontsize=8,
+                                                                       color="#666666", va="top", ha="right")
     axes[2].set_ylabel("Largest |eigenvalue| of A"); axes[2].set_title("Stability of learned dynamics", loc="left")
     axes[2].legend(fontsize=8)
     params = df[df.n_channels == 192].groupby("arch").params.median().reindex(order)

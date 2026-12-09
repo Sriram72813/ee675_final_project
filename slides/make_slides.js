@@ -182,7 +182,7 @@ The models differ in representation and dynamics: static LR has no time, tempora
   stamp(s);
   s.addNotes(
 `[~75 s] Left: accuracy versus training trials per character; bands are the range over ${nS} splits, dotted line is chance. The linear SSM is the best model at every training size and beats the GRU on every split - at 2 trials per character it reaches ${P(e1(2, "ssm"))} while the GRU is at ${P(e1(2, "gru"))}. The GRU improves fastest with more data - the gap shrinks from ${Math.round(100 * p2.mean)} to ${Math.round(100 * full("ssm", "gru").mean)} points - but it never catches up within the 20 trials we have. Interestingly, temporal LR, which keeps timing but has no dynamics, matches the SSM from 5 trials up; the SSM's dynamical prior helps most when labels are scarcest - ${Math.round(100 * pt2.mean)} points at 2 trials. That is the regularization story: the SSM learns structure without labels.
-Right: electrodes, at 20 trials per character. With only 16 electrodes DFINE is best: its nonlinear embedding extracts more from a sparse view. With 128 or more electrodes the linear models lead. So nonlinearity helps in the representation, and only when observations are sparse.`);
+Right: electrodes, at 20 trials per character. With only 16 electrodes DFINE is best - but a control with a linear encoder does just as well, so its edge is not the nonlinearity; more likely its predictive objective and separate manifold layer handle sparse, spiky data better. With 128 or more electrodes the linear models lead.`);
 }
 
 // ================================================================ 5. Exp 3 + complexity (75 s)
@@ -215,7 +215,7 @@ Right: more parameters did not buy accuracy - the SSM is the most accurate with 
   s.addText("Takeaways", { placeholder: "title" });
   const items = [
     `Linear dynamics sufficed in every regime tested, and won when labels were scarce: SSM ${P(e1(2, "ssm"))} vs GRU ${P(e1(2, "gru"))} at 2 trials/char.`,
-    `Nonlinearity paid off only in the representation, and only with few electrodes: DFINE best at 16 electrodes, not at 128+.`,
+    `Nonlinearity did not pay off anywhere: DFINE won at 16 electrodes, but a linear-encoder DFINE did just as well.`,
     `Missing-data robustness needs stable dynamics, not just a Kalman filter: SSM keeps ${P(ret("0.75", "ssm"))} at 75% missing; DFINE ${eig("dfine") ? "(unstable A) " : ""}and GRU collapse.`,
   ];
   items.forEach((t, i) => {
@@ -224,7 +224,7 @@ Right: more parameters did not buy accuracy - the SSM is the most accurate with 
     s.addText(String(i + 1), { x: 0.6, y: y + 0.05, w: 0.55, h: 0.55, fontSize: 18, bold: true, color: "FFFFFF", align: "center", valign: "middle", margin: 0, isTextBox: true });
     s.addText(t, { x: 1.4, y, w: 6.6, h: 1.2, fontSize: 17, color: INK, valign: "top", margin: 0, isTextBox: true });
   });
-  s.addText("For decoder selection: start with a linear SSM when calibration data are scarce or recordings unreliable; consider a nonlinear embedding when only a few channels are usable.",
+  s.addText("For decoder selection: start with a linear SSM when calibration data are scarce or recordings unreliable; with very few usable channels, try a DFINE-style predictive latent model.",
     { x: 1.4, y: 5.65, w: 6.6, h: 1.0, fontSize: 15, bold: true, color: RED, valign: "top", margin: 0, isTextBox: true });
   s.addShape("roundRect", { x: 8.5, y: 1.55, w: 4.2, h: 5.1, fill: { color: TINT }, line: { color: TINT }, rectRadius: 0.12, objectName: "limitations-card" });
   s.addText([
@@ -237,7 +237,7 @@ Right: more parameters did not buy accuracy - the SSM is the most accurate with 
   ], { x: 8.75, y: 1.75, w: 3.75, h: 4.8, fontSize: 13, color: INK, valign: "top", paraSpaceAfter: 6, isTextBox: true, margin: 0 });
   stamp(s);
   s.addNotes(
-`[~45 s] Three takeaways. One: linear dynamics were sufficient in every regime I tested, and they won outright when labels were scarce. Two: nonlinearity paid off only in the representation, and only when electrodes were scarce - DFINE won at 16 electrodes. Three: robustness to missing data comes from stable dynamics, not from having a Kalman filter. Practically, for a BCI that must recalibrate from little data or tolerate dropped samples, start with a linear SSM. Limitations: offline classification, models that differ in more than nonlinearity, and light tuning of the neural models. Thank you.`);
+`[~45 s] Three takeaways. One: linear dynamics were sufficient in every regime I tested, and they won outright when labels were scarce. Two: nonlinearity did not pay off in any regime - DFINE won at 16 electrodes, but a version with a linear encoder did just as well. Three: robustness to missing data comes from stable dynamics, not from having a Kalman filter. Practically, for a BCI that must recalibrate from little data or tolerate dropped samples, start with a linear SSM. Limitations: offline classification, models that differ in more than nonlinearity, and light tuning of the neural models. Thank you.`);
 }
 
 // ================================================================ Backup slides
@@ -252,6 +252,28 @@ Right: more parameters did not buy accuracy - the SSM is the most accurate with 
   ], 0.6, b + 0.12, 12.1, 6.85 - b - 0.12, 14);
   stamp(s);
   s.addNotes("Backup slide for Q&A.");
+}
+{
+  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup" });
+  s.addText("Backup: do the neural models overfit?", { placeholder: "title" });
+  const b = fitImage(s, "figS2_learning_curves.png", 0.5, 1.35, 12.3, 4.1, "Training versus held-out curves for GRU, DFINE and SSM at 2 and 20 trials per character");
+  bullets(s, [
+    "GRU, 2 trials/char: 100% train accuracy by ~600 steps; held-out loss rises from the start (3.4 → 8.9 nats). 20 trials/char: still improving at 3000 steps, no overfitting.",
+    "DFINE, 2 trials/char: held-out accuracy peaks at 34% after 100 steps vs 21% at the 600 used - early stopping on unlabeled data would help. SSM: held-out likelihood improves every EM iteration.",
+  ], 0.6, b + 0.1, 12.1, 6.85 - b - 0.1, 14);
+  stamp(s);
+  s.addNotes("Backup for Q&A: dashed = training, solid = held-out; mean and range over 3 splits; dotted line = budget used in the main runs.");
+}
+{
+  const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup" });
+  s.addText("Backup: DFINE encoder size", { placeholder: "title" });
+  const b = fitImage(s, "figS3_dfine_arch.png", 0.5, 1.35, 12.3, 3.6, "DFINE accuracy, masking robustness and stability versus encoder size");
+  bullets(s, [
+    "Linear encoder matches the nonlinear default at 16 electrodes (44% vs 46%) and still beats the SSM on all splits: DFINE's edge there is not nonlinearity.",
+    "At 192 electrodes [64,64] reaches 79% (default 73%) - still below the SSM's 84%. Every variant has |eigenvalue| > 1; less stable A → worse masking robustness (r = −0.88).",
+  ], 0.6, b + 0.1, 12.1, 6.85 - b - 0.1, 14);
+  stamp(s);
+  s.addNotes("Backup for Q&A. Post-hoc sensitivity analysis using test accuracy; the main results keep the default architecture fixed in advance.");
 }
 {
   const s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Backup" });
