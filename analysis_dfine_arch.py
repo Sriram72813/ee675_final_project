@@ -48,21 +48,31 @@ def main():
                     continue
                 cfg.DFINE_HIDDEN = layers
                 t0 = time.time()
-                m = M.build("dfine", cfg.BASE_SEED + rep).fit(Xtr, y[tr])
-                P = m.predict_proba(Xte)
+                m = M.build("dfine", cfg.BASE_SEED + rep)
                 row = dict(split_id=rep, n_channels=n_ch, arch=arch, n_hidden_layers=len(layers),
-                           width=layers[0] if layers else 0, params=m.n_params(),
-                           accuracy=float((P.argmax(1) == y[te]).mean()),
-                           cross_entropy=float(-np.log(np.clip(P[np.arange(len(te)), y[te]], 1e-12, None)).mean()),
-                           eig_max=float(np.abs(np.linalg.eigvals(m.model.ldm.A.detach().numpy())).max()),
-                           fit_sec=round(time.time() - t0, 1))
+                           width=layers[0] if layers else 0, diverged=False)
+                try:
+                    m.fit(Xtr, y[tr])
+                    P = m.predict_proba(Xte)
+                    row.update(params=m.n_params(), accuracy=float((P.argmax(1) == y[te]).mean()),
+                               cross_entropy=float(-np.log(np.clip(P[np.arange(len(te)), y[te]], 1e-12, None)).mean()))
+                except ValueError as e:    # latents overflowed to inf/nan: training diverged
+                    print(f"  diverged: {str(e)[:80]}", flush=True)
+                    row.update(diverged=True, params=sum(p.numel() for p in m.model.parameters()),
+                               accuracy=np.nan, cross_entropy=np.nan)
+                row.update(eig_max=float(np.nanmax(np.abs(np.linalg.eigvals(
+                    np.nan_to_num(m.model.ldm.A.detach().numpy()))))), fit_sec=round(time.time() - t0, 1))
                 for f in (0.5, 0.75):
                     mk = masks[f]
-                    row[f"acc_mask{int(100 * f)}"] = float(
-                        (m.predict_proba(Xte * mk[:, :, None], mk).argmax(1) == y[te]).mean())
+                    try:
+                        row[f"acc_mask{int(100 * f)}"] = float(
+                            (m.predict_proba(Xte * mk[:, :, None], mk).argmax(1) == y[te]).mean())
+                    except (ValueError, AttributeError):
+                        row[f"acc_mask{int(100 * f)}"] = np.nan
                 rows.append(row)
                 pd.DataFrame(rows).to_csv(out, index=False)
                 print(f"[rep {rep}] ch={n_ch:3d} {arch:22s} acc {row['accuracy']:.3f}  CE {row['cross_entropy']:.2f}  "
+                      f"diverged {row['diverged']}  "
                       f"|eig|max {row['eig_max']:.2f}  m50 {row['acc_mask50']:.2f} m75 {row['acc_mask75']:.2f}  "
                       f"params {row['params']}  ({row['fit_sec']}s)", flush=True)
 
