@@ -168,7 +168,7 @@ class LinearSSM:
         V0 = _sym(np.cov(Z[:, 0].T)) + 1e-3 * np.eye(self.d)
         return A, C, Q, r, mu0, V0
 
-    def fit_dynamics(self, Y, verbose=False):
+    def fit_dynamics(self, Y, verbose=False, callback=None):
         Y = Y.astype(np.float64)
         N, T, p = Y.shape
         self.d = min(self.d, p)      # latent dim cannot exceed observed channels (matters at 16 ch)
@@ -193,6 +193,8 @@ class LinearSSM:
             V0 = _sym(Ps[0, 0] + dx.T @ dx / N) + 1e-6 * np.eye(d)
             if verbose:
                 print(f"EM iter {it:2d}  loglik/(NT) = {ll / (N * T):.4f}")
+            if callback is not None:      # analysis hook: called with the parameters after each M-step
+                callback(it, ll / (N * T), (A, C, Q, r, mu0, V0))
         self.A, self.C, self.Q, self.r, self.mu0, self.V0 = A, C, Q, r, mu0, V0
         return self
 
