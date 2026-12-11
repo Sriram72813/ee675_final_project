@@ -101,3 +101,6 @@ about 45 minutes.
 `dfine_model.py` DFINE adapter · `experiments.py` sweeps · `run_all.py` entry point ·
 `plot_results.py` figures · `slide_facts.py` + `slides/make_slides.js` deck ·
 `make_synthetic.py` synthetic file in the same format, **for pipeline testing only**.
+
+
+Claude Code was used to assist in writing the code for this final project.
